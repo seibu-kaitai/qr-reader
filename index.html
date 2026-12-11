@@ -57,7 +57,7 @@
   .card h2{font-size:13px;color:var(--sub);margin:0 0 8px;font-weight:600}
   .result{font-size:16px;word-break:break-all;white-space:pre-wrap;line-height:1.5;min-height:1.5em}
   .result.empty{color:var(--sub);font-size:14px}
-  .result a,.history a{color:#6cb6ff;text-decoration:underline}
+  .result a,.history a,.sheet a{color:#6cb6ff;text-decoration:underline}
   .kind{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--accent2);color:#fff;margin-bottom:6px}
   .detail{font-size:13px;color:var(--sub);margin-top:6px;line-height:1.6;white-space:pre-wrap;word-break:break-all}
   .controls .wide{grid-column:1/-1}
@@ -91,6 +91,37 @@
   .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
     background:#000c;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:10}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* 読み取り結果モーダル（下からせり上がるシート） */
+  .modalBg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;display:flex;align-items:flex-end;justify-content:center;
+    opacity:0;pointer-events:none;transition:opacity .2s}
+  .modalBg.show{opacity:1;pointer-events:auto}
+  .sheet{width:100%;max-width:560px;max-height:85vh;display:flex;flex-direction:column;background:var(--panel);
+    border-radius:18px 18px 0 0;border:1px solid var(--line);border-bottom:none;
+    padding:8px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease-out}
+  .modalBg.show .sheet{transform:translateY(0)}
+  .sheet .grip{width:40px;height:5px;border-radius:3px;background:#4a5563;margin:4px auto 10px}
+  .sheet .mHead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .sheet .mHead h3{margin:0;font-size:17px}
+  .sheet .mHead .ok{width:26px;height:26px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+  .sheet .mHead .cnt{margin-left:auto;font-size:12px;color:var(--sub)}
+  .sheet .mBody{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;padding-right:2px}
+  .sheet .mBody .rItem{font-size:17px;line-height:1.55;word-break:break-all;white-space:pre-wrap}
+  .sheet .mBody .rBtns button{padding:14px 8px;font-size:16px}
+  .sheet .mWarn{font-size:13px;color:#f0c36d;margin:4px 0 8px;line-height:1.6}
+  .sheet .mFoot{display:flex;gap:10px;margin-top:12px}
+  .sheet .mFoot button{flex:1;padding:14px 8px;font-size:15px}
+  /* カメラ映像上の表示（連結QRの進み具合・連続読み取りの結果） */
+  .saBadge{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;
+    padding:8px 14px;border-radius:20px;font-size:15px;font-weight:700;display:none;white-space:nowrap;z-index:2}
+  .saBadge.show{display:block}
+  .saBadge .dots{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+  .saBadge .dots i{width:10px;height:10px;border-radius:50%;background:#555;display:inline-block}
+  .saBadge .dots i.on{background:var(--accent)}
+  .flash{position:absolute;left:10px;right:10px;bottom:66px;background:rgba(20,24,30,.92);border:1px solid var(--accent);color:#fff;
+    padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45;max-height:40%;overflow:hidden;word-break:break-all;
+    opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:2}
+  .flash.show{opacity:1;transform:translateY(0)}
+  .flash b{color:var(--accent);margin-right:6px}
   canvas{display:none}
   input[type=file]{display:none}
 </style>
@@ -108,6 +139,8 @@
       <div>「読み取り開始」をタップすると<br>カメラが起動します</div>
     </div>
     <div class="frame"><span></span><i></i></div>
+    <div class="saBadge" id="saBadge"></div>
+    <div class="flash" id="flash"></div>
     <button class="torchBtn" id="torchBtn" aria-label="ライト">💡</button>
     <button class="switchBtn" id="switchBtn" aria-label="カメラ切替">🔄</button>
   </div>
@@ -1414,6 +1447,18 @@ bmZvRQAAANz3AgA09QIAyPQCAE4xMF9fY3h4YWJpdjExN19fcGJhc2VfdHlwZV9pbmZvRQAAANz3AgBk
 AAAAAAA8+AIAIgAAAGICAABjAgAAtPcCACz4AgBTdDlleGNlcHRpb24AAAAA3PcCAEj4AgBk+AIAU3QyMGJhZF9hcnJheV9uZXdfbGVuZ3RoAAAAANz3AgBw+AIAJPgCAFN0OWJhZF9hbGxvYwAAAAAAAAAAqPgCAB0AAABkAgAAZQIAAAAAAABk+QIAlAAAAGYCAABnAgAA3PcCALT4AgAk+AIAU3QxMWxvZ2ljX2Vycm9yAAAAAADY+AIAHQAAAGgCAABlAgAA3PcCAOT4AgCo+AIAU3QxNmludmFsaWRfYXJndW1lbnQAAAAAAAAAABD5AgAdAAAAaQIAAGUCAADc9wIAHPkCAKj4AgBTdDEybGVuZ3RoX2Vycm9yAAAAAAAAAABE+QIAHQAAAGoCAABlAgAA3PcCAFD5AgCo+AIAU3QxMm91dF9vZl9yYW5nZQAAAADc9wIAcPkCACT4AgBTdDEzcnVudGltZV9lcnJvcgAAAAAAAACY+QIAlAAAAGsCAABnAgAA3PcCAKT5AgBk+QIAU3QxNG92ZXJmbG93X2Vycm9yAAC09wIAwPkCAFN0OXR5cGVfaW5mbwAAAABPu2EFZ6zdPxgtRFT7Iek/m/aB0gtz7z8YLURU+yH5P+JlLyJ/K3o8B1wUMyamgTy9y/B6iAdwPAdcFDMmppE8GC1EVPsh6T8YLURU+yHpv9IhM3982QJA0iEzf3zZAsAAQb/0Cwu5AoAYLURU+yEJQBgtRFT7IQnAvvP4eexh9j8ZMJZbxv7evz2Ir0rtcfU/pPzUMmgL27+wEPDwOZX0P3u3HwqLQde/hQO4sJXJ8z97z20a6Z3Tv6VkiAwZDfM/Mbby85sd0L+gjgt7Il7yP/B6OxsdfMm/PzQaSkq78T+fPK+T4/nCv7rlivBYI/E/XI14v8tgub+nAJlBP5XwP85fR7adb6q/AAAAAAAA8D8AAAAAAAAAAKxHmv2MYO4/PfUkn8o4sz+gagIf
 s6TsP7qROFSpdsQ/5vxqVzYg6z/S5MRKC4TOPy2qoWPRwuk/HGXG8EUG1D/tQXgD5oboP/ifGyycjtg/YkhT9dxn5z/Me7FOpODcPwtuSckWdtI/esZ1oGkZ17/duqdsCsfeP8j2vkhHFee/K7gqZUcV9z8AQfj2CwvvAmBdUwDiqgIAcqoCADqqAgByqQIAOqkCALqoAgBypQIAOqUCALqkAgC6ogIAcpUCADqVAgC6lAIAupICALqKAgByVQIAOlUCALpUAgC6UgIAukoCALoqAgBiqwIAMqsCABqrAgCyqQIAmqkCANqoAgCypQIAmqUCANqkAgDaogIAspUCAJqVAgDalAIA2pICANqKAgCyVQIAmlUCANpUAgDaUgIA2koCANoqAgCiqwIAkqsCANKpAgDSlQIA0lUCAGKtAgAyrQIAGq0CALKsAgCylgIAmpYCAFqWAgBakwIAWosCALJWAgCaVgIAWksCAGK1AgAytQIAGrUCALK0AgCatAIAsrICALJaAgCaWgIAWloCAFpZAgBaTQIAWi0CAGLVAgAy1QIAGtUCALLUAgCa1AIAWtQCALLSAgCa0gIAssoCADJVAwAaVQMAslQDAJpUAwBaVAMAmlIDAFpSAwCaSgMAklUDAAAgAADEUgMAQej5Cws7ZnRmMDAAdGZmMDEAdGZmMDIAdHRmMDAAdHRmMDEAdjN0MDEAdHRmMDIAZnRmMDMAZnRmMDQAdjJ0MDE=
 </script>
+<div class="modalBg" id="modalBg" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="grip"></div>
+    <div class="mHead"><span class="ok">✓</span><h3 id="mTitle">読み取りました</h3><span class="cnt" id="mCnt"></span></div>
+    <div class="mWarn" id="mWarn" style="display:none"></div>
+    <div class="mBody" id="mBody"></div>
+    <div class="mFoot">
+      <button class="btn" id="mClose">閉じる</button>
+      <button class="btn" id="mNext">続けて読む</button>
+    </div>
+  </div>
+</div>
 <script type="text/plain" id="pdfjsSrc">/**
  * @licstart The following is the entire license notice for the
  * JavaScript code in this page
@@ -1554,7 +1599,10 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
   /* ---------- 結果表示（複数件対応） ---------- */
   let shown=[];
   function renderResults(){
-    resultEl.classList.remove('empty'); resultEl.innerHTML='';
+    resultEl.classList.remove('empty'); renderItems(resultEl);
+  }
+  function renderItems(container){
+    container.innerHTML='';
     shown.forEach((r,idx)=>{
       const a=getAction(r.text), box=document.createElement('div'); box.className='rItem';
       if(a){const k=document.createElement('span'); k.className='kind'; k.textContent=a.kind; box.appendChild(k);}
@@ -1574,7 +1622,7 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
         const ob=document.createElement('button'); ob.className='btn primary'; ob.textContent=a.label;
         ob.onclick=()=>openAction(a.href); btns.appendChild(ob);
       }
-      box.appendChild(btns); resultEl.appendChild(box);
+      box.appendChild(btns); container.appendChild(box);
     });
   }
   function openAction(href){
@@ -1585,12 +1633,38 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
     history.unshift({t:Date.now(),v:text}); history=history.slice(0,50);
     store.set(HIST_KEY,history); renderHistory();
   }
-  function showResult(text){        // カメラ用（1件）
-    shown=[{text}]; renderResults(); againBtn.disabled=false; addHistory(text);
+  /* ---------- 結果モーダル ---------- */
+  const modalBg=$('modalBg'), mBody=$('mBody');
+  let modalFromCamera=false;
+  function openModal(warn,fromCamera){
+    modalFromCamera=fromCamera;
+    $('mTitle').textContent= shown.length>1? shown.length+'件 読み取りました' : '読み取りました';
+    $('mCnt').textContent='';
+    const w=$('mWarn'); w.innerHTML=warn||''; w.style.display=warn?'block':'none';
+    renderItems(mBody); mBody.scrollTop=0;
+    $('mNext').textContent= fromCamera? '続けて読む' : 'カメラで読む';
+    modalBg.classList.add('show'); modalBg.setAttribute('aria-hidden','false');
   }
-  function showResults(list){       // ファイル用（複数件）
+  function closeModal(){ modalBg.classList.remove('show'); modalBg.setAttribute('aria-hidden','true'); }
+  $('mClose').onclick=closeModal;
+  $('mNext').onclick=()=>{ closeModal(); if(stream) resumeScan(); else startCamera(); };
+  modalBg.addEventListener('click',e=>{ if(e.target===modalBg) closeModal(); });   // 背景タップで閉じる
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&modalBg.classList.contains('show')) closeModal(); });
+  // 連続読み取り中は止めずに、カメラ映像の上に結果を一瞬表示
+  let flashT=0;
+  function flash(text){
+    const f=$('flash'), a=getAction(text);
+    f.innerHTML='<b>'+esc(a?a.kind:'読取')+'</b>'+esc(text.length>120?text.slice(0,120)+'…':text);
+    f.classList.add('show'); clearTimeout(flashT); flashT=setTimeout(()=>f.classList.remove('show'),2200);
+  }
+  function showResult(text,warn){   // カメラ用（1件）
+    shown=[{text}]; renderResults(); againBtn.disabled=false; addHistory(text);
+    if($('optContinuous').checked) flash(text); else openModal(warn,true);
+  }
+  function showResults(list,warn){  // ファイル用（複数件）
     shown=list; renderResults(); againBtn.disabled=false;
     list.slice().reverse().forEach(r=>addHistory(r.text));
+    openModal(warn,false);
   }
   function renderHistory(){
     if(!history.length){histEl.innerHTML='<li style="color:var(--sub)">履歴はありません</li>';return}
@@ -1639,6 +1713,14 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
 
   /* ---------- 連結QR（Structured Append）の組み立て ---------- */
   let saSet=null;   // {key,total,parity,parts:{index:{bytes,hint}}}
+  function updateSaBadge(){
+    const b=$('saBadge');
+    if(!saSet){ b.classList.remove('show'); return; }
+    const got=Object.keys(saSet.parts).length;
+    let dots=''; for(let i=0;i<saSet.total;i++) dots+='<i class="'+(saSet.parts[i]?'on':'')+'"></i>';
+    b.innerHTML='連結QR '+got+' / '+saSet.total+'<span class="dots">'+dots+'</span>';
+    b.classList.add('show');
+  }
   function saMissing(){ const m=[]; for(let i=0;i<saSet.total;i++) if(!saSet.parts[i]) m.push(i+1); return m; }
   function saProgressMsg(){
     if(!saSet) return '';
@@ -1652,14 +1734,14 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
     if(!saSet||saSet.key!==key) saSet={key,total:r.sa.total,parity:r.sa.parity,parts:{}};
     if(saSet.parts[r.sa.index]) return 'dup';
     saSet.parts[r.sa.index]={bytes:r.bytes,hint:r.hint};
-    if(Object.keys(saSet.parts).length<saSet.total) return 'new';
+    if(Object.keys(saSet.parts).length<saSet.total){ updateSaBadge(); return 'new'; }
     let all=[], hint=null;
     for(let i=0;i<saSet.total;i++){ const p=saSet.parts[i]; all=all.concat(p.bytes); if(p.hint==='sjis') hint='sjis'; else if(p.hint&&!hint) hint=p.hint; }
     const parityOk=isNaN(saSet.parity)||all.reduce((x,b)=>x^b,0)===saSet.parity;
-    saSet=null;
+    saSet=null; updateSaBadge();
     return {text:bytesToText(all,hint),parityOk};
   }
-  msgEl.addEventListener('click',e=>{ if(e.target.closest('[data-sa-reset]')){ saSet=null; showMsg(''); toast('連結QRをリセットしました'); } });
+  msgEl.addEventListener('click',e=>{ if(e.target.closest('[data-sa-reset]')){ saSet=null; updateSaBadge(); showMsg(''); toast('連結QRをリセットしました'); } });
   function shortBeep(){ if(!$('optBeep').checked) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(),g=actx.createGain(); o.frequency.value=900; g.gain.value=0.12; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+0.06);}catch(e){} }
 
   /* ---------- QR解析 ---------- */
@@ -1725,7 +1807,7 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
         if(!(continuous && text===lastText && now-lastTime<3000)){
           lastText=text; lastTime=now;
           showMsg(warn);
-          beep(); vibrate(); showResult(text);
+          beep(); vibrate(); showResult(text,warn);
           viewer.classList.add('hit'); setTimeout(()=>viewer.classList.remove('hit'),400);
           if(!continuous){ pauseScan(); return; }
         }
@@ -1902,12 +1984,13 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
     if(errors.length) m+='読み込めなかったファイル: '+errors.map(esc).join('、')+'<br>';
     if(skippedPages) m+='ページ数が多いため、各PDFの先頭'+MAX_PAGES+'ページまでを読み取りました。<br>';
     if(results.length){
-      beep(); vibrate(); showResults(results);
+      beep(); vibrate(); showResults(results,saWarn);
       setStatus(results.length+'件 読み取り完了');
     }else if(saSet){
       shortBeep(); setStatus('連結QR 待機中');
+      toast('連結QR '+Object.keys(saSet.parts).length+'/'+saSet.total+'枚 読み取り済み');
     }else{
-      setStatus('待機中');
+      setStatus('待機中'); toast('QRコードが見つかりませんでした');
       m+='QRコードが見つかりませんでした。QRが小さすぎる・ぼやけている場合は読み取れないことがあります。';
     }
     if(saSet) m+=(m?'<br>':'')+saProgressMsg()+'<br>残りのQRをカメラかファイルで読み取ってください。';
