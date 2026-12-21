@@ -1534,7 +1534,7 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
   });
 
   /* ---------- 共通UI ---------- */
-  function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1600)}
+  function toast(t,ms){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),ms||1600)}
   function showMsg(t){msgEl.innerHTML=t;msgEl.classList.toggle('show',!!t)}
   function setStatus(t){statusEl.textContent=t}
   function isUrl(s){return /^(https?:\/\/|mailto:|tel:)/i.test(s.trim())}
@@ -1590,6 +1590,10 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
       const g=k=>{const r=s.match(new RegExp('[:;]'+k+':((?:\\\\.|[^;])*)','i'));return r?r[1].replace(/\\(.)/g,'$1'):''};
       return {kind:'Wi-Fi',label:'',href:'',detail:'SSID: '+g('S')+'\nパスワード: '+g('P')+'\n※ブラウザから自動接続はできません。パスワードをコピーして設定してください。',copy:g('P')};
     }
+    // パスキー（パソコンのパスキー認証で表示される FIDO:/ のQR）
+    if(/^FIDO:\/\d+$/i.test(s))
+      return {kind:'パスキー',label:'パスキーで開く',href:s,fido:true,
+              detail:'パソコンでパスキーを使うときのQRです。スマホのBluetoothをオンにし、パソコンの近くで「パスキーで開く」を押してください。\n反応しない場合は、スマホ標準のカメラかGoogleレンズでパソコンのQRを読み取ってください。'};
     if(/^https?:\/\//i.test(s)) return {kind:'URL',label:'URLを開く',href:s,detail:''};
     // 電話番号だけのQR
     if(/^\+?[\d-]{10,15}$/.test(s))
@@ -1626,8 +1630,8 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
     });
   }
   function openAction(href){
-    if(/^https?:/i.test(href)) window.open(href,'_blank');
-    else location.href=href;   // sms: tel: mailto: はアプリを起動
+    if(/^https?:/i.test(href)){ window.open(href,'_blank'); return; }
+    location.href=href;   // sms: tel: mailto: FIDO: はアプリを起動
   }
   function addHistory(text){
     history.unshift({t:Date.now(),v:text}); history=history.slice(0,50);
