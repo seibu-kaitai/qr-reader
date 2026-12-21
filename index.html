@@ -1555,6 +1555,7 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
 
   /* ---------- 結果表示 ---------- */
   /* ---------- QRの種類を判定してタップ用リンクを作る ---------- */
+  const isAndroid=/Android/i.test(navigator.userAgent);
   const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   function smsHref(num,body){
     num=(num||'').replace(/[^\d+]/g,'');
@@ -1593,7 +1594,7 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
     // パスキー（パソコンのパスキー認証で表示される FIDO:/ のQR）
     if(/^FIDO:\/\d+$/i.test(s))
       return {kind:'パスキー',label:'パスキーで開く',href:s,fido:true,
-              detail:'パソコンでパスキーを使うときのQRです。スマホのBluetoothをオンにし、パソコンの近くで「パスキーで開く」を押してください。\n反応しない場合は、スマホ標準のカメラかGoogleレンズでパソコンのQRを読み取ってください。'};
+              detail:'パソコンでパスキーを使うときのQRです。スマホのBluetoothをオンにし、パソコンの近くでボタンを押してください。\n反応しない場合は、スマホ標準のカメラかGoogleレンズでパソコンのQRを読み取ってください。'};
     if(/^https?:\/\//i.test(s)) return {kind:'URL',label:'URLを開く',href:s,detail:''};
     // 電話番号だけのQR
     if(/^\+?[\d-]{10,15}$/.test(s))
@@ -1622,7 +1623,15 @@ var ZXingWASM=(function(e){Object.defineProperty(e,Symbol.toStringTag,{value:`Mo
       const cb=document.createElement('button'); cb.className='btn';
       cb.textContent=a&&a.copy?'パスワードをコピー':'コピー';
       cb.onclick=()=>copyText(a&&a.copy?a.copy:r.text); btns.appendChild(cb);
-      if(a&&a.href){
+      if(a&&a.fido&&isAndroid){
+        // 【テスト中】Android Chrome向けに intent:// 形式で2通り（大文字FIDO／小文字fido）を試す
+        const digits=r.text.trim().replace(/^FIDO:/i,'');   // "/0782..." の部分
+        [['開く A','FIDO'],['開く B','fido']].forEach(([label,scheme])=>{
+          const ob=document.createElement('button'); ob.className='btn primary'; ob.textContent=label;
+          ob.onclick=()=>{ location.href='intent:'+digits+'#Intent;scheme='+scheme+';action=android.intent.action.VIEW;end'; };
+          btns.appendChild(ob);
+        });
+      }else if(a&&a.href){
         const ob=document.createElement('button'); ob.className='btn primary'; ob.textContent=a.label;
         ob.onclick=()=>openAction(a.href); btns.appendChild(ob);
       }
